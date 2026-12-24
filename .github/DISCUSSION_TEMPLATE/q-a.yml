@@ -1,0 +1,16 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Runcil Agent is a concept: there is nothing to install yet. Ask here
+        about the idea and its limits. A question about the language or the
+        `runcil` command belongs in the
+        [discussions of rnclang/rnclang](https://github.com/rnclang/rnclang/discussions).
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to know, and what you want to do with the answer.
+    validations:
+      required: true
