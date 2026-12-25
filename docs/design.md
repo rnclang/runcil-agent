@@ -366,7 +366,9 @@ without need has a guard of its own.
   It has to cover the session `local`, because all programs of the agent work
   there. A program of the agent that finds the lock taken is no failure. The
   agent tries again after a minute.
-- Without that lock, the person pauses the agent first.
+- Without that lock, the person pauses the agent first, and ends the pause after
+  their own run. The command `pause` waits for the end of a look or a run that
+  is at work.
 
 ### 5.5. A pause
 
@@ -374,8 +376,9 @@ without need has a guard of its own.
 that the command names, at most 30 days. There is no pause without an end: a
 forgotten one is drift that nobody sees. The command takes a reason, which the
 status shows. A pause has a file of its own, so it survives a restart of the
-machine and an update of the agent. It does not end a run that is at work. Only
-root can set and end it. The agent goes on to fetch, to verify and to build.
+machine and an update of the agent. It does not end a run that is at work, but
+the command returns only after the end of that run. Only root can set and end a
+pause. The agent goes on to fetch, to verify and to build.
 
 ### 5.6. Times
 
@@ -425,17 +428,19 @@ The agent never starts a second program while the unit of the first one is activ
 |---|---|
 | `accepted` | One line: the tag and the commit of the accepted release, or the lowest number from the installation |
 | `pause` | One line: the end and the reason of a pause |
-| `state` | The applied release, the baseline, the counts of failures, the next try, the pending handlers, a restart that is pending |
+| `restart` | One line: the release that asked for a restart, the boot id then, and the number of restarts since the last good run |
+| `state` | The applied release, the baseline, the counts of failures, the next try, the pending handlers |
 | `source` | The repository of the service |
 | `releases/NUMBER` | The files of a release, its arguments and its program |
 | `runs/ID` | For a run or a look, what was started: the release, the reason, the digest of the program, the boot id. Then the events, the output and the status |
 | `records` | The records that the programs write |
 
-- `accepted` and `pause` keep their form in all versions of the agent, so that no
-  update and no older version of the agent loses them.
+- `accepted`, `pause` and `restart` keep their form in all versions of the agent,
+  so that no update and no older version of the agent loses them.
 - `state` has a version. An agent that does not know the version sets the file
   aside, reports that, and begins with an empty one. No release is applied then,
-  so the next cycle begins with a run, with `--run-handlers all`.
+  so the next cycle begins with a run, with `--run-handlers all`. A pending
+  restart comes first (section 6.4).
 - Every file is written as a new file and renamed.
 
 ### 6.3. Updates of the agent and of runcil
@@ -456,11 +461,12 @@ update itself and fetches no compiler.
 ### 6.4. A restart of the machine
 
 A scenario asks for a restart with `reboot`: the program ends with the status 6.
-The restart is then pending. The agent writes down the program with its
-arguments, the pending handlers, the boot id and the number of restarts so far.
+The restart is then pending. The agent keeps the program with its arguments, and
+writes down the pending handlers, the boot id and the number of restarts so far.
 
 - **After the restart** the machine has another boot id. The agent runs the same
-  program again with the pending handlers, whoever restarted the machine.
+  program again with the pending handlers, whoever restarted the machine. During
+  a pause, or in the mode `report`, this run waits like every other one.
 - **The same program**, also if the source has a new release by then. That one
   comes in the cycle after it. The record names positions of handlers, and they
   fit this program.
