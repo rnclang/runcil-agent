@@ -16,7 +16,7 @@ clear. The syntax of the settings file is not decided.
 | Release | A signed tag of the source, such as `production/42` |
 | Track | The part of the tag before the number: `production` |
 | Accepted release | The newest release that the machine verified and built |
-| Applied release | The release of the last run, if that run ended with 0 |
+| Applied release | The release of the last run, if that run ended with 0 and the settings are still the same |
 | Program | What `runcil build` made from the entry scenario of a release |
 | Look | A dry run of the program with `--exit-code` |
 | Run | A run of the program that can change the machine |
@@ -121,6 +121,13 @@ git tag -s production/43 -m "back to 41" production/41^{commit}
 This takes as long as one `git push`. No commit has to be reverted first, so
 the agent needs no command for a step back.
 
+**There is one case where the old commit does not work.** If the key `tool` of
+`runcil.yaml` changed in between, the machines that applied the bad release have
+the new `runcil`, and the old commit does not build with it. They refuse the
+release, and it is the bad one that stays. The team then signs a new commit: the
+old scenarios with the present `tool`. So a release that changes `tool` should
+change nothing else.
+
 ### 1.3. Keys
 
 - `signers` has the form of `allowed_signers` of OpenSSH. Signatures of OpenPGP
@@ -148,8 +155,8 @@ The machine keeps its accepted release and works with it. The status names the
 refused tag and the reason until a good release with a higher number comes. The
 log has one line for each refused tag, not one for each cycle. The next cycle
 looks at the tag again, because a key can have been added. It builds a release
-again only with the waits of section 5.2, or at once if the version of `runcil`
-is another one than at the last try.
+again only with the waits of section 5.2, or at once if a setting or the version
+of `runcil` changed since the last try.
 
 ### 1.5. What stays possible
 
@@ -161,7 +168,7 @@ is another one than at the last try.
 | The forge gets a new host key | The same. No release can repair this after the change, so the new key goes into `known_hosts` with a release before it. Otherwise a person changes the file on each machine |
 | The source sends an endless answer | End the fetch at a limit of time and of size |
 | Two signed tags with one number, one for each half of the machines | Report the commit. A monitor compares it. Only somebody with a key can do this |
-| A broken pack of Git meets a bug of Git in the part with root | The pack is checked with `transfer.fsckObjects`, and the import has limits of time and memory. Git needs its updates. The tests fix the lowest version of Git, because old ones do not check a bundle |
+| A broken pack of Git meets a bug of Git in the part with root | `git index-pack --strict` checks the pack before it comes into the repository, and has limits of time and memory. `transfer.fsckObjects` is not enough: Git 2.43 does not use it for a bundle. Git needs its updates |
 
 A look needs the same trust as a run. It performs processes with
 `readOnly: true` and opens the secrets, so the agent never looks with a release
@@ -209,6 +216,8 @@ entry scenario does the same.
   changes, and a copied disk has the name of its origin.
 - Without a name, or with a name that the inventory does not have, the agent
   runs nothing and reports that.
+- The agent makes the arguments again if a setting changed. So a corrected name
+  works in the next cycle (section 5.1).
 - A machine with a wrong name gets the arguments of another host. It gets no
   secret from that, because the secrets come from the machine (section 4).
 
@@ -262,7 +271,7 @@ flowchart LR
   program of a scenario has only a limit of time: a package manager can need a
   lot of memory.
 - **Old files.** The service removes them. It keeps the files and the program
-  of the accepted release and of the one before.
+  of the accepted release, and those of a run that is at work.
 
 A program that runs as another user than root comes later.
 
@@ -294,6 +303,11 @@ release that came during a pause, and a change of the mode from `report` to
 `apply`. Otherwise the cycle begins with a look. In the mode `report` there are
 only looks.
 
+**A change of the settings counts like a new release**: the waits end, the counts
+of failures are 0, the arguments are made again, and no release is applied. So a
+corrected name or a new path of a secret works in the next cycle. The agent
+compares the digest of the settings with the one of the last cycle.
+
 There is no setting "run every time".
 
 After every run that ended with 0, the agent looks at once. This look has two
@@ -313,6 +327,11 @@ The status of the program alone is not enough. A step `exec` with `creates` whos
 file somebody removed gives the status 5, "cannot say", like a process that never
 says when it is needed. The first one needs a run, and the second one must not
 restart or deploy something every half hour. The baseline tells them apart.
+
+**Drift in a step of the baseline is not repaired** until there is a run for
+another reason. The agent cannot see it, because the dry run cannot. The status
+names these steps, and a metric has their number. The author can give such a step
+a guard, `creates` or a check of its own, and then it leaves the baseline.
 
 Without a baseline the status decides: 0 is `none`, 4 is `differs`, and 5 is
 `unknown`. This is so in the mode `report`, which has no runs, and after a run
@@ -389,9 +408,13 @@ pause. The agent goes on to fetch, to verify and to build.
 | Limit for a run | 1 hour |
 
 Each machine has its own moment inside the time between two cycles. It comes
-from the name of the machine, so it stays the same. At the limit the agent ends
-the program with the termination signal, and its hooks run. After that systemd
-ends what is left.
+from the name of the machine, so it stays the same.
+
+The limits are properties of the unit of the program, `RuntimeMaxSec` and
+`TimeoutStopSec`, so systemd enforces them. This works too if the run itself
+removed the agent, or installed one that does not start. At the limit the program
+gets the termination signal, and its hooks run. After that systemd ends what is
+left.
 
 ## 6. A run that outlives the agent
 
@@ -429,7 +452,7 @@ The agent never starts a second program while the unit of the first one is activ
 | `accepted` | One line: the tag and the commit of the accepted release, or the lowest number from the installation |
 | `pause` | One line: the end and the reason of a pause |
 | `restart` | One line: the release that asked for a restart, the boot id then, and the number of restarts since the last good run |
-| `state` | The applied release, the baseline, the counts of failures, the next try, the pending handlers |
+| `state` | The applied release, the digest of the settings, the baseline, the counts of failures, the next try, the pending handlers |
 | `source` | The repository of the service |
 | `releases/NUMBER` | The files of a release, its arguments and its program |
 | `runs/ID` | For a run or a look, what was started: the release, the reason, the digest of the program, the boot id. Then the events, the output and the status |
@@ -461,20 +484,23 @@ update itself and fetches no compiler.
 ### 6.4. A restart of the machine
 
 A scenario asks for a restart with `reboot`: the program ends with the status 6.
-The restart is then pending. The agent keeps the program with its arguments, and
-writes down the pending handlers, the boot id and the number of restarts so far.
+The restart is then pending. The agent writes down the release, the boot id and
+the number of restarts since the last good run. The pending handlers are kept as
+after a failure.
 
-- **After the restart** the machine has another boot id. The agent runs the same
-  program again with the pending handlers, whoever restarted the machine. During
-  a pause, or in the mode `report`, this run waits like every other one.
-- **The same program**, also if the source has a new release by then. That one
-  comes in the cycle after it. The record names positions of handlers, and they
-  fit this program.
 - **While the restart is pending**, the agent makes no look and no run of this
   release. A new release runs, and replaces the request.
+- **After the restart** the machine has another boot id, whoever restarted it. The
+  request is then fulfilled, and the rules of section 5 go on. The release that
+  asked is not applied, so the cycle begins with a run.
+- **That run takes the accepted release.** Mostly it is the one that asked, and
+  gets the pending handlers by their positions. If a new one was accepted in the
+  meantime, for example during a pause, that one runs with `--run-handlers all`.
+  So the agent needs no program of an older release.
+- **A pause and the mode `report`** hold this run back like every other one.
 - **A limit.** After 3 restarts without a run that ended with 0 between them, the
-  machine is stuck and nothing runs until there is a new release. A `reboot`
-  without a guard asks every time, and this ends it.
+  machine is stuck and nothing runs until there is a new release or a change of
+  the settings. A `reboot` without a guard asks every time, and this ends it.
 
 **In the first version a person restarts the machine.** The status and the
 metrics show that a restart is pending.
@@ -489,11 +515,11 @@ sequenceDiagram
     participant M as Machine
     A->>P: run
     P-->>A: status 6
-    A->>A: write down the program, the handlers, the boot id, the count
+    A->>A: write down the release, the handlers, the boot id, the count
     Note over A: wait for the window, and for the end of a pause
     A->>M: restart
     M-->>A: the agent starts, with another boot id
-    A->>P: the same program with the pending handlers
+    A->>P: run the accepted release with the pending handlers
     P-->>A: status 0
 ```
 
@@ -563,11 +589,13 @@ of a refusal, the steps, the reason of a pause.
 | `runcil_agent_last_cycle_timestamp_seconds` | When the last cycle ended |
 | `runcil_agent_last_fetch_timestamp_seconds` | When the source last answered |
 | `runcil_agent_last_success_timestamp_seconds` | When a look or a run last ended without an error |
+| `runcil_agent_last_run_timestamp_seconds` | When a run last ended with 0, or 0 |
 | `runcil_agent_accepted_release` | The number of the accepted release |
 | `runcil_agent_applied_release` | The number of the applied release, or 0. In the mode `report` it stays 0 |
 | `runcil_agent_refused_release` | The number of the newest refused tag above the accepted one, or 0 |
 | `runcil_agent_info{track, commit, mode}` | Always 1. `commit` is that of the accepted release |
 | `runcil_agent_drift{answer="none"}`, `"differs"`, `"unknown"` | 1 for the answer of the last look, 0 for the others |
+| `runcil_agent_unknown_steps` | The number of steps that the last look could not judge |
 | `runcil_agent_unsettled` | 1 if the scenario does not settle, else 0 |
 | `runcil_agent_failures{of="run"}`, `{of="look"}` | Failures in a row |
 | `runcil_agent_stuck` | 1 or 0 |
@@ -617,7 +645,8 @@ flowchart LR
   or a ring passes while half of it is off.
 - **A stop.** A new release on the old commit stops a ring (section 1.2). A
   machine that did not get the bad release yet skips it, because it takes the
-  highest number. A pause stops one machine.
+  highest number. If the bad release changed `tool`, the old commit is not enough
+  (section 1.2). A pause stops one machine.
 - **Another ring for a machine** is a change of the setting for the track. The
   numbers of two tracks are not compared, so the change also gives the lowest
   number of the new track (section 1.2). If it does not, the agent does nothing
@@ -679,9 +708,16 @@ The lowest number is that of the day when the image was made. So a team that
 withdraws a key also makes a new image.
 
 - **The first mode is `report`.** The first cycles only look. Then a person, or
-  the installation, sets `apply`. The source cannot do it: in the mode `report`
-  nothing of the source changes the machine. An installation for new machines
-  can set `apply` at once.
+  the installation, sets `apply`. No release can set it, because the agent runs
+  none. An installation for new machines can set `apply` at once.
+- **`report` is no protection from the source.** A look performs processes with
+  `readOnly: true` as root, and that they change nothing is only what the author
+  says. So the source has to be trusted in this mode too.
+- **`report` is for a beginning, not for years.** Everything that comes with a run
+  does not come then: a new key in `signers`, a new host key of the forge, a new
+  `runcil`, a new agent. After the first change of a key or of `tool` the machine
+  refuses every release, and the metrics show it. Who keeps a machine in this mode
+  has to update these four in another way.
 - **Access to the source** gives no right over a machine, and a source has no
   secrets. So one key for all machines is acceptable, and simple for images. A
   key for each machine is better where a person installs it: a lost machine then
@@ -732,7 +768,11 @@ The tests on real systems need at least these cases:
 - two failed runs in a row with a pending handler of the first one;
 - a restart of the agent before the start of the program, and of the agent and
   the machine in the middle of a run;
-- a release that comes during a pause, and a change from `report` to `apply`;
+- a release that comes during a pause, also while a restart is pending, and a
+  change from `report` to `apply`;
+- a way back over a release that changed `tool`;
+- a corrected name, and a path of a secret that was missing;
+- a run that removes the agent and then hangs;
 - an update of the agent by a run of the agent;
 - `reboot` with a guard and without one, and a restart that did not happen;
 - a run of a person while the agent is at work;
