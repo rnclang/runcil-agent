@@ -26,8 +26,12 @@ each run.
 - **No control server.** Each machine works by itself. It needs its source,
   and nothing else has to be up.
 
-[docs/vision.md](docs/vision.md) describes the expected parts, the use cases
-and the open questions.
+[docs/vision.md](docs/vision.md) describes the expected parts and the use cases,
+and [docs/design.md](docs/design.md) says how the agent works.
+
+A machine can follow a repository today without the agent, with a timer of
+systemd: see [the recipe](https://github.com/rnclang/runcil/blob/master/docs/pull.md)
+and its limits.
 
 ## What belongs where
 
@@ -52,9 +56,14 @@ depend on the agent and do not know about it.
 - The first system is Linux. Others can follow.
 - The preferred language of the implementation is Rust, as in the compiler and
   the runtime.
+- A machine accepts only signed tags with a number that grows.
+- The inventory of the source and one entry scenario say what a machine gets.
+- The part with the network, the compiler and the part with root are separate.
+- The program of a scenario runs in a unit of its own, so it outlives a restart
+  of the agent.
 
-The configuration, the protocols, the format of prebuilt programs and the
-public interfaces are not decided.
+[docs/design.md](docs/design.md) has the rules and their reasons. The syntax of
+the settings file is not decided.
 
 ## Progress
 
