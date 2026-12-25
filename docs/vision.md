@@ -5,7 +5,7 @@ agent should do, where its limits are, and which questions the design has to
 answer. It sets no configuration format, no protocol and no public interface.
 
 Words such as "expected" and "can" mark a direction, not a decision. The
-decisions so far are in the [README](../README.md#what-is-decided).
+decisions are in [design.md](design.md).
 
 ## The problem
 
@@ -189,23 +189,22 @@ not start it from the beginning without end.
 bad revision after the first machine. Different branches or tags for groups of
 machines, and different times for a cycle, are possible answers.
 
-## Open questions
+## Questions
 
-- How does a machine know which scenarios of a source are for it, and with
-  which parameters?
-- Which signature does a revision or a prebuilt program need, and how does a
-  machine get the keys that it trusts?
-- What does the agent do after a failed run: try again, wait longer each time,
-  or stop until a new revision comes?
-- What happens when a person runs a scenario while the agent is at work?
-- What does the agent do with things that a scenario no longer names? Runcil
-  does not compare a scenario with its earlier version and does not remove
-  them.
-- How does the agent call the compiler: as a command, or as a library?
-- How does the agent get its own updates?
-- Which other sources are useful: an archive over HTTPS, an object store, a
-  registry of container images?
+These questions were open when this document was written. [design.md](design.md)
+answers all but the last one.
 
-Each of them needs an issue before the code that depends on it. The
+| Question | Answer |
+|---|---|
+| How does a machine know which scenarios of a source are for it, and with which parameters? | [Section 2](design.md#2-what-belongs-to-a-machine) |
+| Which signature does a revision or a prebuilt program need, and how does a machine get the keys that it trusts? | [Sections 1](design.md#1-trust), [10](design.md#10-programs-from-ci) and [11](design.md#11-a-new-machine) |
+| What does the agent do after a failed run: try again, wait longer each time, or stop until a new revision comes? | [Section 5.2](design.md#52-failed-runs-and-failed-looks) |
+| What happens when a person runs a scenario while the agent is at work? | [Section 5.4](design.md#54-one-run-at-a-time) |
+| What does the agent do with things that a scenario no longer names? | [Section 7.3](design.md#73-things-that-a-scenario-no-longer-names) |
+| How does the agent call the compiler: as a command, or as a library? | [Section 3](design.md#3-parts-and-rights) |
+| How does the agent get its own updates? | [Section 6.3](design.md#63-updates-of-the-agent-and-of-runcil) |
+| Which other sources are useful: an archive over HTTPS, an object store, a registry of container images? | Open. It belongs to the time after the first release |
+
+A new question needs an issue before the code that depends on it. The
 [umbrella issue](https://github.com/rnclang/runcil-agent/issues/1) has the
-order.
+order of the work.
