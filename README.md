@@ -1,37 +1,58 @@
-# Runcil Agent
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/runcil-reverse.png">
+    <img alt="Runcil" width="216" src=".github/assets/runcil.png">
+  </picture>
+</p>
 
-> **Status: concept.** There is no code, no release and nothing to install.
-> Do not plan a deployment around this project yet. The repository holds the
-> idea and its limits, so that the work can start from them later.
+<h1 align="center">Runcil Agent</h1>
+<p align="center"><strong>Concept only.</strong> A proposed service for Linux hosts that pull scenarios from Git.</p>
 
-Runcil Agent is a planned service that keeps a machine in the state that
-[Runcil](https://github.com/rnclang/rnclang) scenarios describe. It runs on
-the machine that it manages. It gets the scenarios from a source such as a Git
-repository, runs them on a schedule, and reports what it found and changed.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/runi-512-dark.png">
+    <img alt="Runi tilts an ear, with three gold spots on each cheek." width="240" src=".github/assets/runi-512.png">
+  </picture>
+</p>
 
-Runcil itself needs no agent. A person or a CI job starts `runcil`, which runs
-a scenario on this machine or over SSH, and that stays the usual way. The agent
-is for machines that should follow a repository without somebody who starts
-each run.
+<p align="center">
+  <a href="docs/vision.md"><strong>Vision</strong></a>&nbsp;·
+  <a href="docs/design.md"><strong>Design</strong></a>&nbsp;·
+  <a href="#what-is-decided"><strong>Decisions</strong></a>&nbsp;·
+  <a href="https://github.com/rnclang/runcil-agent/issues/1"><strong>Plan</strong></a>
+</p>
+
+> **There is no code, release, or installer yet.** Do not plan a deployment
+> around Runcil Agent.
+
+Someone edits a managed file on a server. Nothing has changed in Git.
+How would the server notice?
+
+Runcil Agent would fetch [Runcil](https://github.com/rnclang/rnclang)
+scenarios and check the machine on a schedule, even when there is no new
+commit. It could report the difference or run the scenario to restore the
+file.
+
+Runcil itself needs no agent. A person or a CI job can start `runcil`
+locally or over SSH. To schedule runs today, see the
+[systemd timer recipe and its limits](https://github.com/rnclang/runcil/blob/master/docs/pull.md).
 
 ## What it is for
 
-- **Machines follow a repository.** A change that is merged reaches the
-  machines, and no CI job needs SSH access to them.
-- **Machines return to their state.** The agent runs the scenarios again also
-  when the source did not change, so a manual change on a machine does not stay
-  unnoticed.
-- **Drift is visible.** The agent can look without changing anything, and
-  report how a machine differs from its scenarios.
-- **No control server.** Each machine works by itself. It needs its source,
-  and nothing else has to be up.
+- **Follow a repository.** Each machine would follow signed Git tags. CI
+  would need no SSH access to the machines.
+- **Detect drift.** A scheduled dry run would compare the machine with the
+  desired state, even if the repository stayed the same.
+- **Report or correct drift.** In `apply` mode, the agent would run the
+  scenario to restore the desired state. In `report` mode, it would report
+  differences without starting an apply run. Both modes require a
+  [trusted source](docs/design.md#11-a-new-machine).
+- **Work independently.** Each machine would use its last accepted release
+  if the source became unavailable. The design requires no central server.
 
-[docs/vision.md](docs/vision.md) describes the expected parts and the use cases,
-and [docs/design.md](docs/design.md) says how the agent works.
-
-A machine can follow a repository today without the agent, with a timer of
-systemd: see [the recipe](https://github.com/rnclang/runcil/blob/master/docs/pull.md)
-and its limits.
+The [vision](docs/vision.md) describes the use cases. The
+[design](docs/design.md) explains how a machine would verify a release,
+schedule a run, and report the result.
 
 ## What belongs where
 
