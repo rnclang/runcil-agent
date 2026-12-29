@@ -11,7 +11,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/runi-512-dark.png">
-    <img alt="Runi tilts an ear, with three gold spots on each cheek." width="240" src=".github/assets/runi-512.png">
+    <img alt="Runi smiles in black sunglasses, with three gold spots on each cheek." width="240" src=".github/assets/runi-512.png">
   </picture>
 </p>
 
