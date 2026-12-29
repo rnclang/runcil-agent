@@ -43,9 +43,10 @@ locally or over SSH. To schedule runs today, see the
   would need no SSH access to the machines.
 - **Detect drift.** A scheduled dry run would compare the machine with the
   desired state, even if the repository stayed the same.
-- **Restore the desired state.** In apply mode, the agent would start the
-  scenario to correct the difference. In report mode it would leave the
-  machine alone.
+- **Report or correct drift.** In `apply` mode, the agent would run the
+  scenario to restore the desired state. In `report` mode, it would report
+  differences without starting an apply run. Both modes require a
+  [trusted source](docs/design.md#11-a-new-machine).
 - **Work independently.** Each machine would use its last accepted release
   if the source became unavailable. The design requires no central server.
 
